@@ -6,22 +6,23 @@ OUT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', 'public', 'm
 bpy.ops.object.select_all(action='SELECT')
 bpy.ops.object.delete(use_global=False)
 
-def material(name, color, emission, strength, metallic=0.0, roughness=0.42):
+def material(name, color, emission, strength, metallic=0.0, roughness=0.42, alpha=0.22):
     mat = bpy.data.materials.new(name)
-    mat.diffuse_color = (*color, 1)
+    mat.diffuse_color = (*color, alpha)
     mat.use_nodes = True
     bsdf = mat.node_tree.nodes.get('Principled BSDF')
     bsdf.inputs['Base Color'].default_value = (*color, 1)
     bsdf.inputs['Metallic'].default_value = metallic
     bsdf.inputs['Roughness'].default_value = roughness
+    bsdf.inputs['Alpha'].default_value = alpha
     bsdf.inputs['Emission Color'].default_value = (*color, 1)
     bsdf.inputs['Emission Strength'].default_value = strength
     return mat
 
 mats = [
-    material('Inner plasma | warm white', (1.0, .66, .35), 2.7, 3.8, .12, .3),
-    material('Hot ionized flow | amber', (.95, .21, .045), 1.8, 2.4, .08, .38),
-    material('Outer flow | deep copper', (.28, .035, .012), .4, .8, .14, .52),
+    material('Inner plasma | warm white', (1.0, .47, .19), 1.0, 1.5, .12, .3, .16),
+    material('Hot ionized flow | amber', (.60, .095, .018), .7, 1.1, .08, .38, .12),
+    material('Outer flow | deep copper', (.10, .012, .004), .12, .3, .14, .52, .08),
 ]
 
 # Closed, genuinely volumetric annulus. Subtle thickness variation gives the
