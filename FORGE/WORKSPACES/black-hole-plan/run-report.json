@@ -1,0 +1,17 @@
+{
+  "taskId": "forge-1798119609439",
+  "status": "planned",
+  "executedAdapters": [],
+  "skipped": [
+    "resource acquisition: no permitted source adapter configured",
+    "generation: no domain generator registered"
+  ],
+  "outputs": [
+    "production-spec.json",
+    "plan.md",
+    "asset-manifest.json"
+  ],
+  "limitations": [
+    "Planning is not production completion."
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "tools": {
+    "blender": {
+      "executable": "",
+      "minimumVersion": "4.0"
+    },
+    "node": {
+      "executable": "node"
+    }
+  }
+}

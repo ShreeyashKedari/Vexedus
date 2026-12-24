@@ -1,0 +1,3 @@
+export const EMPTY_PROGRESS=Object.freeze({completed:[],position:0,score:null,milestones:[]});
+export function loadProgressFrom(storage,key){try{const parsed=JSON.parse(storage.getItem(key)||'{}');return {completed:Array.isArray(parsed.completed)?parsed.completed.filter(n=>Number.isInteger(n)&&n>=0&&n<=4):[],position:Number.isInteger(parsed.position)?Math.max(0,Math.min(4,parsed.position)):0,score:Number.isFinite(parsed.score)?Math.max(0,Math.min(100,parsed.score)):null,milestones:Array.isArray(parsed.milestones)?parsed.milestones.filter(x=>typeof x==='string'):[]}}catch{return {...EMPTY_PROGRESS}}}
+export function saveProgressTo(storage,key,progress){storage.setItem(key,JSON.stringify(progress))}
