@@ -1,5 +1,5 @@
 import {Canvas, useFrame, useThree} from '@react-three/fiber';
-import {Html, OrbitControls} from '@react-three/drei';
+import {Html, OrbitControls, useGLTF} from '@react-three/drei';
 import {useEffect, useMemo, useRef} from 'react';
 import * as THREE from 'three';
 
@@ -32,6 +32,8 @@ function Disk({quality,mass}:{quality:VisualQuality;mass:number}){
   useFrame(({clock})=>{material.uniforms.uTime.value=clock.elapsedTime;material.uniforms.uMass.value=mass});
   return <group><mesh rotation={[Math.PI/2,0,0]} geometry={geometry}><primitive object={material} attach="material"/></mesh><mesh rotation={[Math.PI/2+0.035,0,0]} scale={[1.08,1.08,0.72]}><ringGeometry args={[1.12,4.55,segments,radial]}/><meshBasicMaterial color="#e86a32" transparent opacity={0.055} blending={THREE.AdditiveBlending} side={THREE.DoubleSide} depthWrite={false}/></mesh></group>;
 }
+const diskAssetUrl=`${window.location.pathname.startsWith('/Vexedus/')?'/Vexedus':''}/models/vexedus_accretion_disk.glb`;
+function VolumetricDisk(){const gltf=useGLTF(diskAssetUrl);const scene=useMemo(()=>gltf.scene.clone(true),[gltf.scene]);return <primitive object={scene} rotation={[Math.PI/2,0,0]}/>}
 function StarField({quality}:{quality:VisualQuality}){
   const count=quality==='mobile'?450:quality==='high'?2400:1200;
   const geometry=useMemo(()=>{const g=new THREE.BufferGeometry(),positions=new Float32Array(count*3),colors=new Float32Array(count*3);for(let i=0;i<count;i++){const a=i*2.399963,r=30+(i%43)*0.72;positions[i*3]=Math.cos(a)*r;positions[i*3+1]=Math.sin(a*1.41)*r*.5;positions[i*3+2]=Math.sin(a)*r;const bright=.25+(i%7)*.1;colors[i*3]=bright*.75;colors[i*3+1]=bright*.9;colors[i*3+2]=bright}g.setAttribute('position',new THREE.BufferAttribute(positions,3));g.setAttribute('color',new THREE.BufferAttribute(colors,3));return g},[count]);
@@ -61,7 +63,7 @@ function Scene({vr,onGaze,quality,mass,lensing,narrating,gazeDwell,gazeStep,rece
       <mesh><sphereGeometry args={[1.035,48,36]}/><meshBasicMaterial color="#247ca0" transparent opacity={.12} blending={THREE.AdditiveBlending} side={THREE.BackSide} depthWrite={false}/></mesh>
       <mesh rotation={[Math.PI/2,0,0]}><torusGeometry args={[1.045,.012,8,quality==='mobile'?64:128]}/><meshBasicMaterial color="#a1f2ff" transparent opacity={.8}/></mesh>
       <mesh rotation={[Math.PI/2,0,0]}><torusGeometry args={[1.12,.026,8,quality==='mobile'?64:128]}/><meshBasicMaterial color="#287fa5" transparent opacity={.21} blending={THREE.AdditiveBlending} depthWrite={false}/></mesh>
-      <Disk quality={quality} mass={mass}/>
+      <VolumetricDisk/><Disk quality={quality} mass={mass}/>
       <Html position={[1.2,1.12,0]} center><span className="scene-label">EVENT HORIZON · ARTIST’S MODEL</span></Html>
     </group>
     {vr&&<><mesh ref={exitTarget} position={[2.35,2.2,0.8]} rotation={[0,0.35,0]}><planeGeometry args={[0.72,0.38]}/><meshBasicMaterial color="#78d9e8" transparent opacity={0.1} side={THREE.DoubleSide}/></mesh><Html position={[2.35,2.2,0.8]} center><span className="scene-exit-label">GAZE · EXIT</span></Html></>}
