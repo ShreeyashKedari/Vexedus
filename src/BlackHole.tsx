@@ -11,14 +11,14 @@ const skyFragment = `precision highp float;
 varying vec2 vUv; uniform float uTime; uniform float uStrength;
 float hash21(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
 float stars(vec2 p,float scale,float threshold){ vec2 cell=floor(p*scale); vec2 local=fract(p*scale); float seed=hash21(cell); vec2 point=vec2(hash21(cell+seed*3.17),hash21(cell+seed*9.73)); float d=length(local-point); return (1.0-smoothstep(0.001,0.018,d))*step(threshold,seed)*(0.45+seed*2.5); }
-void main(){ vec2 p=vUv-0.5; float r=length(p); vec2 dir=p/max(r,0.0001); float bend=min(0.12,uStrength*0.008/max(r,0.035)); vec2 warped=p+dir*bend; float s=stars(warped,64.0,0.982)+stars(warped,128.0,0.991)+stars(warped,220.0,0.996); float arc=exp(-abs(r-0.19)*85.0)*uStrength*0.13; vec3 col=vec3(0.004,0.009,0.018)+s*vec3(0.57,0.77,0.95)+arc*vec3(0.18,0.53,0.72); gl_FragColor=vec4(col,1.0); }`;
+void main(){ vec2 p=vUv-0.5; float r=length(p); vec2 dir=p/max(r,0.0001); float bend=min(0.30,uStrength*0.018/max(r,0.035)); vec2 warped=p+dir*bend; float s=stars(warped,64.0,0.982)+stars(warped,128.0,0.991)+stars(warped,220.0,0.996); float arc=(exp(-abs(r-0.19)*85.0)+0.52*exp(-abs(r-0.34)*54.0))*uStrength*0.17; vec3 col=vec3(0.004,0.009,0.018)+s*vec3(0.57,0.77,0.95)+arc*vec3(0.18,0.53,0.72); gl_FragColor=vec4(col,1.0); }`;
 const diskVertex = `varying vec2 vUv; varying float vRadius; varying float vAngle;
 void main(){ vUv=uv; vRadius=length(position.xy); vAngle=atan(position.y,position.x); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }`;
 const diskFragment = `precision highp float;
 varying vec2 vUv; varying float vRadius; varying float vAngle; uniform float uTime; uniform float uMass;
 float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+vec2(1.,1.)),f.x),f.y);}
-void main(){ float spin=vAngle-uTime*(0.45+0.3/uMass); vec2 q=vec2(vUv.x*10.0+spin*1.2,vUv.y*4.0-spin*0.25); float turbulence=noise(q)+0.45*noise(q*2.4+uTime*0.1); float bands=0.72+0.28*sin(spin*17.0+turbulence*5.0); float inner=1.25; float outer=4.2; float heat=1.0-smoothstep(inner,outer,vRadius); vec3 cool=vec3(0.95,0.9,0.73); vec3 hot=vec3(0.78,0.24,0.075); vec3 edge=vec3(0.17,0.035,0.018); vec3 col=mix(edge,hot,smoothstep(0.0,0.7,heat)); col=mix(col,cool,smoothstep(0.73,1.0,heat)); float grain=0.55+0.45*turbulence; float alpha=smoothstep(0.0,0.1,vUv.y)*(1.0-smoothstep(0.9,1.0,vUv.y)); float brightness=(0.26+heat*0.9)*bands*grain; gl_FragColor=vec4(col*brightness,alpha*(0.43+0.48*turbulence)); }`;
+void main(){ float spin=vAngle-uTime*(0.45+0.3/uMass); vec2 q=vec2(vUv.x*13.0+spin*1.2,vUv.y*5.0-spin*0.25); float turbulence=noise(q)+0.52*noise(q*2.4+uTime*0.1)+0.2*noise(q*5.1-uTime*0.13); float bands=0.63+0.37*sin(spin*21.0+turbulence*6.0); float inner=1.25; float outer=4.2; float heat=1.0-smoothstep(inner,outer,vRadius); float innerRim=exp(-abs(vRadius-1.38)*4.8); vec3 cool=vec3(1.0,0.93,0.74); vec3 hot=vec3(0.9,0.27,0.075); vec3 edge=vec3(0.17,0.035,0.018); vec3 col=mix(edge,hot,smoothstep(0.0,0.7,heat)); col=mix(col,cool,smoothstep(0.73,1.0,heat)); float grain=0.48+0.52*turbulence; float alpha=smoothstep(0.0,0.1,vUv.y)*(1.0-smoothstep(0.9,1.0,vUv.y)); float brightness=(0.22+heat*0.82+innerRim*0.32)*bands*grain; gl_FragColor=vec4(col*brightness,alpha*(0.40+0.5*turbulence)); }`;
 
 function LensingField({strength}:{strength:number}){
   const {camera}=useThree(); const mesh=useRef<THREE.Mesh>(null); const material=useMemo(()=>new THREE.ShaderMaterial({vertexShader:skyVertex,fragmentShader:skyFragment,uniforms:{uTime:{value:0},uStrength:{value:strength}},depthWrite:false,depthTest:false}),[]);
@@ -30,14 +30,14 @@ function Disk({quality,mass}:{quality:VisualQuality;mass:number}){
   const segments=quality==='mobile'?96:quality==='high'?256:160,radial=quality==='mobile'?18:quality==='high'?56:36;
   const geometry=useMemo(()=>new THREE.RingGeometry(1.25,4.2,segments,radial),[segments,radial]);
   useFrame(({clock})=>{material.uniforms.uTime.value=clock.elapsedTime;material.uniforms.uMass.value=mass});
-  return <mesh rotation={[Math.PI/2,0,0]} geometry={geometry}><primitive object={material} attach="material"/></mesh>;
+  return <group><mesh rotation={[Math.PI/2,0,0]} geometry={geometry}><primitive object={material} attach="material"/></mesh><mesh rotation={[Math.PI/2+0.035,0,0]} scale={[1.08,1.08,0.72]}><ringGeometry args={[1.12,4.55,segments,radial]}/><meshBasicMaterial color="#e86a32" transparent opacity={0.055} blending={THREE.AdditiveBlending} side={THREE.DoubleSide} depthWrite={false}/></mesh></group>;
 }
 function StarField({quality}:{quality:VisualQuality}){
   const count=quality==='mobile'?450:quality==='high'?2400:1200;
   const geometry=useMemo(()=>{const g=new THREE.BufferGeometry(),positions=new Float32Array(count*3),colors=new Float32Array(count*3);for(let i=0;i<count;i++){const a=i*2.399963,r=30+(i%43)*0.72;positions[i*3]=Math.cos(a)*r;positions[i*3+1]=Math.sin(a*1.41)*r*.5;positions[i*3+2]=Math.sin(a)*r;const bright=.25+(i%7)*.1;colors[i*3]=bright*.75;colors[i*3+1]=bright*.9;colors[i*3+2]=bright}g.setAttribute('position',new THREE.BufferAttribute(positions,3));g.setAttribute('color',new THREE.BufferAttribute(colors,3));return g},[count]);
   return <points geometry={geometry}><pointsMaterial size={.07} sizeAttenuation vertexColors transparent opacity={.85} depthWrite={false} blending={THREE.AdditiveBlending}/></points>;
 }
-const cameraPoses:THREE.Vector3[]=[new THREE.Vector3(5.8,3.25,7.1),new THREE.Vector3(6.7,2.35,5.6),new THREE.Vector3(4.5,1.05,5.7),new THREE.Vector3(4.65,3.45,4.9),new THREE.Vector3(5.6,-1.65,6.2)];
+const cameraPoses:THREE.Vector3[]=[new THREE.Vector3(5.8,3.25,7.1),new THREE.Vector3(6.7,2.35,5.6),new THREE.Vector3(3.55,0.72,4.15),new THREE.Vector3(4.65,3.45,4.9),new THREE.Vector3(5.6,-1.65,6.2)];
 function CinematicCamera({stage,enabled,reducedMotion}:{stage:number;enabled:boolean;reducedMotion:boolean}){
   const {camera}=useThree(),start=useRef<THREE.Vector3|null>(null),startedAt=useRef(0),lastStage=useRef(stage);
   useEffect(()=>{if(lastStage.current!==stage){lastStage.current=stage;if(enabled&&!reducedMotion){start.current=camera.position.clone();startedAt.current=performance.now()/1000}else{camera.position.copy(cameraPoses[stage]);camera.lookAt(0,0,0);start.current=null}}},[camera,stage,enabled,reducedMotion]);
