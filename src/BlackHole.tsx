@@ -32,8 +32,8 @@ function Disk({quality,mass}:{quality:VisualQuality;mass:number}){
   useFrame(({clock})=>{material.uniforms.uTime.value=clock.elapsedTime;material.uniforms.uMass.value=mass});
   return <group><mesh rotation={[Math.PI/2,0,0]} geometry={geometry}><primitive object={material} attach="material"/></mesh><mesh rotation={[Math.PI/2+0.035,0,0]} scale={[1.08,1.08,0.72]}><ringGeometry args={[1.12,4.55,segments,radial]}/><meshBasicMaterial color="#e86a32" transparent opacity={0.055} blending={THREE.AdditiveBlending} side={THREE.DoubleSide} depthWrite={false}/></mesh></group>;
 }
-const diskAssetUrl=`${window.location.pathname.startsWith('/Vexedus/')?'/Vexedus':''}/models/vexedus_accretion_disk.glb`;
-function VolumetricDisk(){const gltf=useGLTF(diskAssetUrl);const scene=useMemo(()=>gltf.scene.clone(true),[gltf.scene]);return <primitive object={scene} rotation={[Math.PI/2,0,0]}/>}
+const diskAssetUrl=`${window.location.pathname.startsWith('/Vexedus/')?'/Vexedus':''}/models/vexedus_accretion_disk.glb?v=2`;
+function VolumetricDisk(){const gltf=useGLTF(diskAssetUrl);const scene=useMemo(()=>{const copy=gltf.scene.clone(true);copy.traverse(node=>{if(node instanceof THREE.Mesh){for(const mat of Array.isArray(node.material)?node.material:[node.material]){mat.transparent=true;mat.opacity=Math.min(mat.opacity,0.16);mat.depthWrite=false;mat.blending=THREE.AdditiveBlending}}});return copy},[gltf.scene]);return <primitive object={scene} rotation={[Math.PI/2,0,0]} scale={0.72}/>}
 function StarField({quality}:{quality:VisualQuality}){
   const count=quality==='mobile'?450:quality==='high'?2400:1200;
   const geometry=useMemo(()=>{const g=new THREE.BufferGeometry(),positions=new Float32Array(count*3),colors=new Float32Array(count*3);for(let i=0;i<count;i++){const a=i*2.399963,r=30+(i%43)*0.72;positions[i*3]=Math.cos(a)*r;positions[i*3+1]=Math.sin(a*1.41)*r*.5;positions[i*3+2]=Math.sin(a)*r;const bright=.25+(i%7)*.1;colors[i*3]=bright*.75;colors[i*3+1]=bright*.9;colors[i*3+2]=bright}g.setAttribute('position',new THREE.BufferAttribute(positions,3));g.setAttribute('color',new THREE.BufferAttribute(colors,3));return g},[count]);
