@@ -32,8 +32,26 @@ function Disk({quality,mass}:{quality:VisualQuality;mass:number}){
   useFrame(({clock})=>{material.uniforms.uTime.value=clock.elapsedTime;material.uniforms.uMass.value=mass});
   return <group><mesh rotation={[Math.PI/2,0,0]} geometry={geometry}><primitive object={material} attach="material"/></mesh><mesh rotation={[Math.PI/2+0.035,0,0]} scale={[1.08,1.08,0.72]}><ringGeometry args={[1.12,4.55,segments,radial]}/><meshBasicMaterial color="#e86a32" transparent opacity={0.055} blending={THREE.AdditiveBlending} side={THREE.DoubleSide} depthWrite={false}/></mesh></group>;
 }
-const diskAssetUrl=`${window.location.pathname.startsWith('/Vexedus/')?'/Vexedus':''}/models/vexedus_accretion_disk.glb?v=2`;
-function VolumetricDisk(){const gltf=useGLTF(diskAssetUrl);const scene=useMemo(()=>{const copy=gltf.scene.clone(true);copy.traverse(node=>{if(node instanceof THREE.Mesh){for(const mat of Array.isArray(node.material)?node.material:[node.material]){mat.transparent=true;mat.opacity=Math.min(mat.opacity,0.16);mat.depthWrite=false;mat.blending=THREE.AdditiveBlending}}});return copy},[gltf.scene]);return <primitive object={scene} rotation={[Math.PI/2,0,0]} scale={0.72}/>}
+const suppliedModelUrl=`${window.location.pathname.startsWith('/Vexedus/')?'/Vexedus':''}/models/vexedus_black_hole_source.glb`;
+function SuppliedBlackHoleModel(){
+  const gltf=useGLTF(suppliedModelUrl);
+  const scene=useMemo(()=>{
+    const copy=gltf.scene.clone(true);
+    copy.traverse(node=>{
+      if(node instanceof THREE.Mesh){
+        node.castShadow=false;node.receiveShadow=false;
+        node.frustumCulled=true;
+        const materials=Array.isArray(node.material)?node.material:[node.material];
+        for(const material of materials){
+          material.side=THREE.DoubleSide;
+          material.needsUpdate=true;
+        }
+      }
+    });
+    return copy;
+  },[gltf.scene]);
+  return <primitive object={scene}/>;
+}
 function StarField({quality}:{quality:VisualQuality}){
   const count=quality==='mobile'?450:quality==='high'?2400:1200;
   const geometry=useMemo(()=>{const g=new THREE.BufferGeometry(),positions=new Float32Array(count*3),colors=new Float32Array(count*3);for(let i=0;i<count;i++){const a=i*2.399963,r=30+(i%43)*0.72;positions[i*3]=Math.cos(a)*r;positions[i*3+1]=Math.sin(a*1.41)*r*.5;positions[i*3+2]=Math.sin(a)*r;const bright=.25+(i%7)*.1;colors[i*3]=bright*.75;colors[i*3+1]=bright*.9;colors[i*3+2]=bright}g.setAttribute('position',new THREE.BufferAttribute(positions,3));g.setAttribute('color',new THREE.BufferAttribute(colors,3));return g},[count]);
@@ -59,11 +77,10 @@ function Scene({vr,onGaze,quality,mass,lensing,narrating,gazeDwell,gazeStep,rece
     <ambientLight intensity={0.23}/><pointLight position={[0,1,0]} intensity={2.2} color="#76d9f4"/>
     <StarField quality={quality}/>
     <group scale={scale}>
-      <mesh ref={horizon}><sphereGeometry args={[1,48,48]}/><meshBasicMaterial color="#010205"/></mesh>
-      <mesh><sphereGeometry args={[1.035,48,36]}/><meshBasicMaterial color="#247ca0" transparent opacity={.12} blending={THREE.AdditiveBlending} side={THREE.BackSide} depthWrite={false}/></mesh>
-      <mesh rotation={[Math.PI/2,0,0]}><torusGeometry args={[1.045,.012,8,quality==='mobile'?64:128]}/><meshBasicMaterial color="#a1f2ff" transparent opacity={.8}/></mesh>
-      <mesh rotation={[Math.PI/2,0,0]}><torusGeometry args={[1.12,.026,8,quality==='mobile'?64:128]}/><meshBasicMaterial color="#287fa5" transparent opacity={.21} blending={THREE.AdditiveBlending} depthWrite={false}/></mesh>
-      <VolumetricDisk/><Disk quality={quality} mass={mass}/>
+      {/* The supplied Blender scene provides the disk, lens shell and core geometry.
+          This invisible target remains solely for the existing gaze interaction. */}
+      <mesh ref={horizon} visible={false}><sphereGeometry args={[0.5,24,16]}/><meshBasicMaterial transparent opacity={0} depthWrite={false}/></mesh>
+      <SuppliedBlackHoleModel/>
       <Html position={[1.2,1.12,0]} center><span className="scene-label">EVENT HORIZON · ARTIST’S MODEL</span></Html>
     </group>
     {vr&&<><mesh ref={exitTarget} position={[2.35,2.2,0.8]} rotation={[0,0.35,0]}><planeGeometry args={[0.72,0.38]}/><meshBasicMaterial color="#78d9e8" transparent opacity={0.1} side={THREE.DoubleSide}/></mesh><Html position={[2.35,2.2,0.8]} center><span className="scene-exit-label">GAZE · EXIT</span></Html></>}
